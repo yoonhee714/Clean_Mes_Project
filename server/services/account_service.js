@@ -1,0 +1,86 @@
+// Service에서 필요하면 DB에 접속할 수 있도록 mapper를 가져옴
+const mariadb = require("../database/mapper.js");
+
+const { convertObjToAry } = require("../utils/converts.js");
+// 실제 제공할 서비스 등록 영역
+// 조건 없이 전체조회
+const findAll = async (userId, name, department, workGrade) => {
+  let list = await mariadb
+    .query("selectAccountInfo", [
+      `%${userId || ""}%`,
+      `%${name || ""}%`,
+      `%${workGrade || ""}%`,
+      `%${department || ""}%`,
+    ])
+    .catch((err) => console.log(err));
+  return list;
+};
+
+const findDept = async () => {
+  let list = await mariadb
+    .query("selectDepartment")
+    .catch((err) => console.log(err));
+  return list;
+};
+
+const findGrade = async () => {
+  let list = await mariadb
+    .query("selectWorkGrade")
+    .catch((err) => console.log(err));
+  return list;
+};
+// // 북번호를 기준으로 단건조회
+// const findByBookNo = async (bookNo) => {
+//     // bookNo : 사용자가 전달한 북번호, Number 타입
+//     let list = await mariadb.query("selectBookOne", bookNo).catch((err) => console.log(err));
+//     // mariadb 모듈의 경우 SELECT문의 결과는 갯수와 상관없이 배열로 반환
+//     // -> 서비스의 결과로 값이 하나일 경우 변환이 필요함.
+//     let info = list[0];
+//     return info;
+// };
+
+// 북정보(name, writer, publisher, publication_date, info)를 기반으로 등록
+const addNewUser = async (accountInfo) => {
+//
+  let insertColumns = [
+    "userId",
+    "name",
+    "workGrade",
+    "department",
+    "phone",
+    "email",
+    "hireDate",
+    "retireYn",
+    "retireDate",
+  ];
+  // 사용자가 전달한 북정보 중 insert문에 정의된 컬럼들 기준으로 값을 선별 : 객체 -> 배열
+  let data = convertObjToAry(accountInfo, insertColumns);
+  let resInfo = await mariadb
+    .query("insertUser", data)
+    .catch((err) => console.log(err));
+  // mariadb 모듈은 DML(insert, update, delete)의 결과를 { affectedRows: 1, insertId: 1, warningStatus: 0 } 로 반환
+  // affectedRows : 실제 실행된 행수 (default : 0)
+  // insertId     : AUTO_INCREMENT를 사용하는 경우 자동 부여된 PRIMARY KEY를 가짐, 무조건 Number 타입 (default : 0)
+  console.log(resInfo.insertId);
+  let result = null;
+  if (resInfo.insertId == 0) {
+    // 정상적으로 등록된 경우
+    result = {
+      isSuccessed: true,
+      // itemCode: resInfo.insertId,
+    };
+  } else {
+    // 등록되지 않은 경우
+    result = {
+      isSuccessed: false,
+    };
+  }
+  return result;
+};
+
+module.exports = {
+  findAll,
+  findDept,
+  findGrade,
+  addNewUser,
+};

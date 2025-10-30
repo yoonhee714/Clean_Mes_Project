@@ -1,0 +1,54 @@
+// Service에서 필요하면 DB에 접속할 수 있도록 mapper를 가져옴
+const mariadb = require("../database/mapper.js");
+
+//서비스등록영역
+const { convertObjToAry } = require("../utils/converts.js");
+
+// 조건 없이 전체조회
+const findAll = async (codeGroup) => {
+  // 변수 mariadb에 등록된 query 함수를 통해 서비스에서 필요한 SQL문을 실행하도록 요청
+  // -> 비동기작업이므로 await/async를 활용해서 동기식으로 동작하도록 진행
+  let list = await mariadb
+    .query("selectCommonInfo", [`%${codeGroup}%`])
+    .catch((err) => console.log(err));
+  return list;
+};
+
+//조회(셀렉트박스)
+const findCommon = async () => {
+  let list = await mariadb
+    .query("selectCommon")
+    .catch((err) => console.log(err));
+  return list;
+};
+
+//그룹기반으로 등록
+const addNewCommon = async (commonInfo) => {
+  
+  // tb_code_group 테이블에 등록하는 insert문에 정의된 컬럼들
+  let insertColumns = ["commonCode", "groupCode", "codeName"];
+  let data = convertObjToAry(commonInfo, insertColumns);
+  let resInfo = await mariadb
+    .query("insertCommon", data)
+    .catch((err) => console.log(err));
+  console.log(resInfo.insertId);
+  let result = null;
+  if (resInfo.insertId == 0) {
+    // 정상적으로 등록된 경우
+    result = {
+      isSuccessed: true,
+    };
+  } else {
+    // 등록되지 않은 경우
+    result = {
+      isSuccessed: false,
+    };
+  }
+  return result;
+};
+
+module.exports = {
+  findAll,
+  addNewCommon,
+  findCommon,
+};
